@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediCare | نظام إدارة العيادات الذكي</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Background Particles Canvas -->
+    <canvas id="bgCanvas"></canvas>
+
+    <!-- Loading Screen -->
+    <div class="loader-screen" id="loader">
+        <div class="loader-content">
+            <div class="loader-logo">
+                <img src="logo.png" alt="MediCare Logo" class="custom-logo" onerror="this.outerHTML='<i class=\\\'fas fa-heartbeat\\\'></i>'">
+            </div>
+            <div class="loader-text">MediCare</div>
+            <div class="loader-bar">
+                <div class="loader-progress"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-brand">
+            <div class="brand-icon">
+                <img src="logo.png" alt="MediCare Logo" class="custom-logo" onerror="this.outerHTML='<i class=\\\'fas fa-heartbeat\\\'></i>'">
+                <div class="brand-pulse"></div>
+            </div>
+            <div class="brand-text">
+                <h1>MediCare</h1>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <div class="nav-section">
+                <span class="nav-label">القائمة الرئيسية</span>
+                <ul>
+                    <li class="nav-item active" data-section="dashboard">
+                        <div class="nav-icon">
+                            <i class="fas fa-chart-pie"></i>
+                        </div>
+                        <span class="nav-text">لوحة التحكم</span>
+                        <div class="nav-indicator"></div>
+                    </li>
+                    <li class="nav-item" data-section="doctors">
+                        <div class="nav-icon">
+                            <i class="fas fa-user-md"></i>
+                        </div>
+                        <span class="nav-text">الأطباء</span>
+                        <div class="nav-badge" id="docBadge">0</div>
+                        <div class="nav-indicator"></div>
+                    </li>
+                    <li class="nav-item" data-section="patients">
+                        <div class="nav-icon">
+                            <i class="fas fa-procedures"></i>
+                        </div>
+                        <span class="nav-text">المرضى</span>
+                        <div class="nav-badge" id="patBadge">0</div>
+                        <div class="nav-indicator"></div>
+                    </li>
+                    <li class="nav-item" data-section="appointments">
+                        <div class="nav-icon">
+                            <i class="fas fa-calendar-check"></i>
+                        </div>
+                        <span class="nav-text">المواعيد</span>
+                        <div class="nav-badge" id="apptBadge">0</div>
+                        <div class="nav-indicator"></div>
+                    </li>
+                    <li class="nav-item" data-section="lab">
+                        <div class="nav-icon">
+                            <i class="fas fa-flask"></i>
+                        </div>
+                        <span class="nav-text">المختبر</span>
+                        <div class="nav-badge" id="labBadge">0</div>
+                        <div class="nav-indicator"></div>
+                    </li>
+                    <li class="nav-item" data-section="pharmacy">
+                        <div class="nav-icon">
+                            <i class="fas fa-pills"></i>
+                        </div>
+                        <span class="nav-text">الصيدلية</span>
+                        <div class="nav-badge" id="pharmBadge">0</div>
+                        <div class="nav-indicator"></div>
+                    </li>
+                </ul>
+            </div>
+
+            <div class="nav-section">
+                <span class="nav-label">الإعدادات</span>
+                <ul>
+                    <li class="nav-item" onclick="exportData()">
+                        <div class="nav-icon">
+                            <i class="fas fa-download"></i>
+                        </div>
+                        <span class="nav-text">تصدير البيانات</span>
+                    </li>
+                    <li class="nav-item" onclick="clearAllData()">
+                        <div class="nav-icon">
+                            <i class="fas fa-trash-alt"></i>
+                        </div>
+                        <span class="nav-text">مسح الكل</span>
+                    </li>
+                </ul>
+            </div>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="user-card">
+                <div class="user-avatar">
+                    <i class="fas fa-user-shield"></i>
+                </div>
+                <div class="user-info">
+                    <span class="user-name">مدير النظام</span>
+                    <span class="user-role">Administrator</span>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Top Header -->
+        <header class="top-header">
+            <button class="menu-toggle" id="menuToggle">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+
+            <div class="header-search">
+                <i class="fas fa-search"></i>
+                <input type="text" placeholder="بحث سريع في النظام..." id="globalSearch">
+            </div>
+
+            <div class="header-actions">
+                <button class="header-btn" title="الإشعارات" onclick="showToast('لا توجد إشعارات جديدة حالياً', 'info')">
+                    <i class="fas fa-bell"></i>
+                    <span class="notification-dot"></span>
+                </button>
+                <button class="header-btn" title="المساعدة">
+                    <i class="fas fa-question-circle"></i>
+                </button>
+                <div class="header-date">
+                    <span id="currentDate"></span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Dashboard Section -->
+        <section class="page-section active" id="dashboard">
+            <div class="page-header">
+                <div class="page-title">
+                    <h1>لوحة التحكم</h1>
+                    <p>نظرة شاملة على أداء العيادة</p>
+                </div>
+                <div class="page-actions">
+                    <button class="btn btn-glow" onclick="navigateTo('doctors')">
+                        <i class="fas fa-plus"></i>
+                        <span>طبيب جديد</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stats Cards -->
+            <div class="stats-row">
+                <div class="stat-card stat-primary">
+                    <div class="stat-bg-icon">
+                        <i class="fas fa-user-md"></i>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-header">
+                            <span class="stat-label">الأطباء</span>
+                            <div class="stat-trend up">
+                                <i class="fas fa-arrow-up"></i>
+                                <span>+12%</span>
+                            </div>
+                        </div>
+                        <div class="stat-number" id="totalDoctors">0</div>
+                        <div class="stat-footer">
+                            <div class="stat-progress">
+                                <div class="stat-progress-bar" style="width: 75%"></div>
+                            </div>
+                            <span class="stat-sublabel">نشط هذا الشهر</span>
+                        </div>
+                    </div>
+                    <div class="stat-glow"></div>
+                </div>
+
+                <div class="stat-card stat-info">
+                    <div class="stat-bg-icon">
+                        <i class="fas fa-procedures"></i>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-header">
+                            <span class="stat-label">المرضى</span>
+                            <div class="stat-trend up">
+                                <i class="fas fa-arrow-up"></i>
+                                <span>+8%</span>
+                            </div>
+                        </div>
+                        <div class="stat-number" id="totalPatients">0</div>
+                        <div class="stat-footer">
+                            <div class="stat-progress">
+                                <div class="stat-progress-bar" style="width: 60%"></div>
+                            </div>
+                            <span class="stat-sublabel">جديد هذا الشهر</span>
+                        </div>
+                    </div>
+                    <div class="stat-glow"></div>
+                </div>
+
+                <div class="stat-card stat-success">
+                    <div class="stat-bg-icon">
+                        <i class="fas fa-stethoscope"></i>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-header">
+                            <span class="stat-label">التخصصات</span>
+                            <div class="stat-trend neutral">
+                                <i class="fas fa-minus"></i>
+                                <span>0%</span>
+                            </div>
+                        </div>
+                        <div class="stat-number" id="totalSpecialties">0</div>
+                        <div class="stat-footer">
+                            <div class="stat-progress">
+                                <div class="stat-progress-bar" style="width: 90%"></div>
+                            </div>
+                            <span class="stat-sublabel">متاحة للحجز</span>
+                        </div>
+                    </div>
+                    <div class="stat-glow"></div>
+                </div>
+
+                <div class="stat-card stat-warning">
+                    <div class="stat-bg-icon">
+                        <i class="fas fa-calendar-check"></i>
+                    </div>
+                    <div class="stat-content">
+                        <div class="stat-header">
+                            <span class="stat-label">المواعيد</span>
+                            <div class="stat-trend up">
+                                <i class="fas fa-arrow-up"></i>
+                                <span>+24%</span>
+                            </div>
+                        </div>
+                        <div class="stat-number" id="totalAppointments">0</div>
+                        <div class="stat-footer">
+                            <div class="stat-progress">
+                                <div class="stat-progress-bar" style="width: 45%"></div>
+                            </div>
+                            <span class="stat-sublabel">اليوم</span>
+                        </div>
+                    </div>
+                    <div class="stat-glow"></div>
+                </div>
+            </div>
+
+            <!-- Quick Access -->
+            <div class="section-title">
+                <i class="fas fa-bolt"></i>
+                <span>وصول سريع</span>
+            </div>
+
+            <div class="quick-grid">
+                <div class="quick-card" onclick="navigateTo('doctors')">
+                    <div class="quick-icon">
+                        <i class="fas fa-user-plus"></i>
+                    </div>
+                    <div class="quick-text">
+                        <h3>إضافة طبيب</h3>
+                        <p>تسجيل طبيب جديد في النظام</p>
+                    </div>
+                    <div class="quick-arrow">
+                        <i class="fas fa-chevron-left"></i>
+                    </div>
+                </div>
+
+                <div class="quick-card" onclick="navigateTo('patients')">
+                    <div class="quick-icon">
+                        <i class="fas fa-procedures"></i>
+                    </div>
+                    <div class="quick-text">
+                        <h3>تسجيل مريض</h3>
+                        <p>إضافة ملف مريض جديد</p>
+                    </div>
+                    <div class="quick-arrow">
+                        <i class="fas fa-chevron-left"></i>
+                    </div>
+                </div>
+
+                <div class="quick-card" onclick="navigateTo('patients')">
+                    <div class="quick-icon">
+                        <i class="fas fa-search"></i>
+                    </div>
+                    <div class="quick-text">
+                        <h3>البحث</h3>
+                        <p>البحث في سجلات المرضى</p>
+                    </div>
+                    <div class="quick-arrow">
+                        <i class="fas fa-chevron-left"></i>
+                    </div>
+                </div>
+
+                <div class="quick-card" onclick="exportData()">
+                    <div class="quick-icon">
+                        <i class="fas fa-file-export"></i>
+                    </div>
+                    <div class="quick-text">
+                        <h3>تصدير</h3>
+                        <p>حفظ نسخة احتياطية</p>
+                    </div>
+                    <div class="quick-arrow">
+                        <i class="fas fa-chevron-left"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Activity -->
+            <div class="section-title">
+                <i class="fas fa-clock"></i>
+                <span>آخر النشاطات</span>
+            </div>
+
+            <div class="activity-list" id="activityList">
+                <div class="activity-item">
+                    <div class="activity-icon">
+                        <i class="fas fa-info-circle"></i>
+                    </div>
+                    <div class="activity-content">
+                        <p>مرحباً بك في نظام MediCare</p>
+                        <span>الآن</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Doctors Section -->
+        <section class="page-section" id="doctors">
+            <div class="page-header">
+                <div class="page-title">
+                    <h1>إدارة الأطباء</h1>
+                    <p>إضافة وتعديل بيانات الأطباء</p>
+                </div>
+            </div>
+
+            <div class="content-split">
+                <!-- Form Side -->
+                <div class="form-panel">
+                    <div class="panel-header">
+                        <div class="panel-icon">
+                            <i class="fas fa-user-plus"></i>
+                        </div>
+                        <h2>إضافة طبيب جديد</h2>
+                    </div>
+
+                    <form id="doctorForm" class="fancy-form">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>رقم الطبيب</label>
+                                <div class="input-group">
+                                    <i class="fas fa-id-card"></i>
+                                    <input type="text" id="doctorId" placeholder="DOC-001" required>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>الاسم الكامل</label>
+                                <div class="input-group">
+                                    <i class="fas fa-user"></i>
+                                    <input type="text" id="doctorName" placeholder="د. أحمد محمد" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>التخصص</label>
+                                <div class="input-group">
+                                    <i class="fas fa-stethoscope"></i>
+                                    <select id="doctorSpecialization" required>
+                                        <option value="">اختر التخصص</option>
+                                        <option value="قلب">قلب وأوعية دموية</option>
+                                        <option value="عظام">جراحة العظام</option>
+                                        <option value="أطفال">طب الأطفال</option>
+                                        <option value="جراحة">الجراحة العامة</option>
+                                        <option value="باطنية">الباطنية</option>
+                                        <option value="أسنان">طب الأسنان</option>
+                                        <option value="عيون">طب العيون</option>
+                                        <option value="جلدية">الجلدية والتجميل</option>
+                                        <option value="نفسي">الطب النفسي</option>
+                                        <option value="نساء">أمراض النساء والتوليد</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>رقم الهاتف</label>
+                                <div class="input-group">
+                                    <i class="fas fa-phone"></i>
+                                    <input type="tel" id="doctorPhone" placeholder="05xxxxxxxx">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>أيام العمل</label>
+                            <div class="days-selector">
+                                <label class="day-chip">
+                                    <input type="checkbox" value="السبت" class="workDay">
+                                    <span>السبت</span>
+                                </label>
+                                <label class="day-chip">
+                                    <input type="checkbox" value="الأحد" class="workDay">
+                                    <span>الأحد</span>
+                                </label>
+                                <label class="day-chip">
+                                    <input type="checkbox" value="الإثنين" class="workDay">
+                                    <span>الإثنين</span>
+                                </label>
+                                <label class="day-chip">
+                                    <input type="checkbox" value="الثلاثاء" class="workDay">
+                                    <span>الثلاثاء</span>
+                                </label>
+                                <label class="day-chip">
+                                    <input type="checkbox" value="الأربعاء" class="workDay">
+                                    <span>الأربعاء</span>
+                                </label>
+                                <label class="day-chip">
+                                    <input type="checkbox" value="الخميس" class="workDay">
+                                    <span>الخميس</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-save"></i>
+                                <span>حفظ الطبيب</span>
+                            </button>
+                            <button type="reset" class="btn btn-outline">
+                                <i class="fas fa-undo"></i>
+                                <span>إعادة</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- List Side -->
+                <div class="list-panel">
+                    <div class="panel-header">
+                        <div class="panel-icon">
+                            <i class="fas fa-list-ul"></i>
+                        </div>
+                        <h2>قائمة الأطباء</h2>
+                        <div class="search-box">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="searchDoctors" placeholder="بحث...">
+                        </div>
+                    </div>
+
+                    <div class="cards-container" id="doctorsList">
+                        <!-- Dynamic Content -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Patients Section -->
+        <section class="page-section" id="patients">
+            <div class="page-header">
+                <div class="page-title">
+                    <h1>إدارة المرضى</h1>
+                    <p>تسجيل ومتابعة حالات المرضى</p>
+                </div>
+            </div>
+
+            <div class="content-split">
+                <!-- Form Side -->
+                <div class="form-panel">
+                    <div class="panel-header">
+                        <div class="panel-icon">
+                            <i class="fas fa-procedures"></i>
+                        </div>
+                        <h2>تسجيل مريض جديد</h2>
+                    </div>
+
+                    <form id="patientForm" class="fancy-form">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>رقم المريض</label>
+                                <div class="input-group">
+                                    <i class="fas fa-id-card"></i>
+                                    <input type="text" id="patientId" placeholder="PAT-001" required>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>الاسم الكامل</label>
+                                <div class="input-group">
+                                    <i class="fas fa-user"></i>
+                                    <input type="text" id="patientName" placeholder="محمد أحمد" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>العمر</label>
+                                <div class="input-group">
+                                    <i class="fas fa-birthday-cake"></i>
+                                    <input type="number" id="patientAge" min="0" max="120" placeholder="25" required>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>الجنس</label>
+                                <div class="input-group">
+                                    <i class="fas fa-venus-mars"></i>
+                                    <select id="patientGender" required>
+                                        <option value="">اختر</option>
+                                        <option value="ذكر">ذكر</option>
+                                        <option value="أنثى">أنثى</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>رقم الهاتف</label>
+                                <div class="input-group">
+                                    <i class="fas fa-phone"></i>
+                                    <input type="tel" id="patientPhone" placeholder="05xxxxxxxx">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>الطبيب المعالج</label>
+                                <div class="input-group">
+                                    <i class="fas fa-user-md"></i>
+                                    <select id="patientDoctor">
+                                        <option value="">اختر الطبيب</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>التشخيص والملاحظات</label>
+                            <div class="input-group textarea-group">
+                                <i class="fas fa-notes-medical"></i>
+                                <textarea id="patientDiagnosis" rows="3" placeholder="وصف الحالة المرضية والأعراض..."></textarea>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-save"></i>
+                                <span>حفظ المريض</span>
+                            </button>
+                            <button type="reset" class="btn btn-outline">
+                                <i class="fas fa-undo"></i>
+                                <span>إعادة</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- List Side -->
+                <div class="list-panel">
+                    <div class="panel-header">
+                        <div class="panel-icon">
+                            <i class="fas fa-list-ul"></i>
+                        </div>
+                        <h2>قائمة المرضى</h2>
+                        <div class="search-box">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="searchPatients" placeholder="بحث...">
+                        </div>
+                    </div>
+
+                    <div class="cards-container" id="patientsList">
+                        <!-- Dynamic Content -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== APPOINTMENTS SECTION ===== -->
+        <section class="page-section" id="appointments">
+            <div class="page-header">
+                <div class="page-title">
+                    <h1>إدارة المواعيد</h1>
+                    <p>جدولة ومتابعة مواعيد المرضى</p>
+                </div>
+            </div>
+            <div class="content-split">
+                <div class="form-panel">
+                    <div class="panel-header">
+                        <div class="panel-icon"><i class="fas fa-calendar-plus"></i></div>
+                        <h2>حجز موعد جديد</h2>
+                    </div>
+                    <form id="appointmentForm" class="fancy-form">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>رقم الموعد</label>
+                                <div class="input-group">
+                                    <i class="fas fa-hashtag"></i>
+                                    <input type="text" id="apptId" placeholder="APT-001" required>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>المريض</label>
+                                <div class="input-group">
+                                    <i class="fas fa-user"></i>
+                                    <select id="apptPatient" required>
+                                        <option value="">اختر المريض</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>الطبيب</label>
+                                <div class="input-group">
+                                    <i class="fas fa-user-md"></i>
+                                    <select id="apptDoctor" required>
+                                        <option value="">اختر الطبيب</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>الحالة</label>
+                                <div class="input-group">
+                                    <i class="fas fa-info-circle"></i>
+                                    <select id="apptStatus">
+                                        <option value="مجدول">مجدول</option>
+                                        <option value="مكتمل">مكتمل</option>
+                                        <option value="ملغي">ملغي</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>التاريخ</label>
+                                <div class="input-group">
+                                    <i class="fas fa-calendar"></i>
+                                    <input type="date" id="apptDate" required>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>الوقت</label>
+                                <div class="input-group">
+                                    <i class="fas fa-clock"></i>
+                                    <input type="time" id="apptTime" required>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>ملاحظات</label>
+                            <div class="input-group textarea-group">
+                                <i class="fas fa-comment-medical"></i>
+                                <textarea id="apptNotes" rows="2" placeholder="ملاحظات إضافية..."></textarea>
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-save"></i><span>حفظ الموعد</span>
+                            </button>
+                            <button type="reset" class="btn btn-outline">
+                                <i class="fas fa-undo"></i><span>إعادة</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                <div class="list-panel">
+                    <div class="panel-header">
+                        <div class="panel-icon"><i class="fas fa-list-ul"></i></div>
+                        <h2>قائمة المواعيد</h2>
+                        <div class="search-box">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="searchAppointments" placeholder="بحث...">
+                        </div>
+                    </div>
+                    <div class="cards-container" id="appointmentsList"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== LAB SECTION ===== -->
+        <section class="page-section" id="lab">
+            <div class="page-header">
+                <div class="page-title">
+                    <h1>المختبر</h1>
+                    <p>إدارة طلبات التحاليل والنتائج المخبرية</p>
+                </div>
+            </div>
+            <div class="content-split">
+                <div class="form-panel">
+                    <div class="panel-header">
+                        <div class="panel-icon"><i class="fas fa-flask"></i></div>
+                        <h2>طلب تحليل جديد</h2>
+                    </div>
+                    <form id="labForm" class="fancy-form">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>رقم الطلب</label>
+                                <div class="input-group">
+                                    <i class="fas fa-hashtag"></i>
+                                    <input type="text" id="labId" placeholder="LAB-001" required>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>المريض</label>
+                                <div class="input-group">
+                                    <i class="fas fa-user"></i>
+                                    <select id="labPatient" required>
+                                        <option value="">اختر المريض</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>نوع التحليل</label>
+                                <div class="input-group">
+                                    <i class="fas fa-vial"></i>
+                                    <select id="labType" required>
+                                        <option value="">اختر نوع التحليل</option>
+                                        <option value="صورة دم كاملة">صورة دم كاملة (CBC)</option>
+                                        <option value="وظائف الكبد">وظائف الكبد</option>
+                                        <option value="وظائف الكلى">وظائف الكلى</option>
+                                        <option value="سكر الدم">سكر الدم</option>
+                                        <option value="دهون الدم">دهون الدم</option>
+                                        <option value="هرمونات الغدة الدرقية">هرمونات الغدة الدرقية</option>
+                                        <option value="تحليل بول">تحليل بول</option>
+                                        <option value="ثقافة بكتيرية">ثقافة بكتيرية</option>
+                                        <option value="أشعة سينية">أشعة سينية</option>
+                                        <option value="أشعة مقطعية">أشعة مقطعية (CT)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>الأولوية</label>
+                                <div class="input-group">
+                                    <i class="fas fa-exclamation-circle"></i>
+                                    <select id="labPriority">
+                                        <option value="عادي">عادي</option>
+                                        <option value="عاجل">عاجل</option>
+                                        <option value="حرج">حرج</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>التكلفة (ر.س)</label>
+                                <div class="input-group">
+                                    <i class="fas fa-money-bill"></i>
+                                    <input type="number" id="labCost" min="0" placeholder="0">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>الحالة</label>
+                                <div class="input-group">
+                                    <i class="fas fa-tasks"></i>
+                                    <select id="labStatus">
+                                        <option value="قيد الانتظار">قيد الانتظار</option>
+                                        <option value="جاري التحليل">جاري التحليل</option>
+                                        <option value="مكتمل">مكتمل</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>الملاحظات / النتائج</label>
+                            <div class="input-group textarea-group">
+                                <i class="fas fa-clipboard-list"></i>
+                                <textarea id="labNotes" rows="3" placeholder="النتائج أو ملاحظات التحليل..."></textarea>
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-save"></i><span>حفظ الطلب</span>
+                            </button>
+                            <button type="reset" class="btn btn-outline">
+                                <i class="fas fa-undo"></i><span>إعادة</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                <div class="list-panel">
+                    <div class="panel-header">
+                        <div class="panel-icon"><i class="fas fa-microscope"></i></div>
+                        <h2>طلبات التحاليل</h2>
+                        <div class="search-box">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="searchLab" placeholder="بحث...">
+                        </div>
+                    </div>
+                    <div class="cards-container" id="labList"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== PHARMACY SECTION ===== -->
+        <section class="page-section" id="pharmacy">
+            <div class="page-header">
+                <div class="page-title">
+                    <h1>الصيدلية</h1>
+                    <p>إدارة الأدوية والوصفات الطبية</p>
+                </div>
+            </div>
+            <div class="content-split">
+                <div class="form-panel">
+                    <div class="panel-header">
+                        <div class="panel-icon"><i class="fas fa-pills"></i></div>
+                        <h2>وصفة طبية جديدة</h2>
+                    </div>
+                    <form id="pharmacyForm" class="fancy-form">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>رقم الوصفة</label>
+                                <div class="input-group">
+                                    <i class="fas fa-hashtag"></i>
+                                    <input type="text" id="pharmId" placeholder="RX-001" required>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>المريض</label>
+                                <div class="input-group">
+                                    <i class="fas fa-user"></i>
+                                    <select id="pharmPatient" required>
+                                        <option value="">اختر المريض</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>اسم الدواء</label>
+                                <div class="input-group">
+                                    <i class="fas fa-capsules"></i>
+                                    <input type="text" id="pharmDrug" placeholder="اسم الدواء" required>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>الجرعة</label>
+                                <div class="input-group">
+                                    <i class="fas fa-prescription-bottle"></i>
+                                    <input type="text" id="pharmDose" placeholder="500mg - مرتين يومياً">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>مدة العلاج</label>
+                                <div class="input-group">
+                                    <i class="fas fa-calendar-week"></i>
+                                    <input type="text" id="pharmDuration" placeholder="7 أيام">
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>السعر (ر.س)</label>
+                                <div class="input-group">
+                                    <i class="fas fa-money-bill"></i>
+                                    <input type="number" id="pharmPrice" min="0" placeholder="0">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>تعليمات الاستخدام</label>
+                            <div class="input-group textarea-group">
+                                <i class="fas fa-clipboard-list"></i>
+                                <textarea id="pharmInstructions" rows="2" placeholder="تعليمات خاصة بالدواء..."></textarea>
+                            </div>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-save"></i><span>صرف الدواء</span>
+                            </button>
+                            <button type="reset" class="btn btn-outline">
+                                <i class="fas fa-undo"></i><span>إعادة</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                <div class="list-panel">
+                    <div class="panel-header">
+                        <div class="panel-icon"><i class="fas fa-prescription"></i></div>
+                        <h2>الوصفات الطبية</h2>
+                        <div class="search-box">
+                            <i class="fas fa-search"></i>
+                            <input type="text" id="searchPharmacy" placeholder="بحث...">
+                        </div>
+                    </div>
+                    <div class="cards-container" id="pharmacyList"></div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Delete Confirmation Modal -->
+    <div class="modal-overlay" id="deleteModal">
+        <div class="modal-box">
+            <div class="modal-icon">
+                <i class="fas fa-exclamation-triangle"></i>
+            </div>
+            <h3>تأكيد الحذف</h3>
+            <p>هل أنت متأكد من حذف هذا السجل؟ لا يمكن التراجع عن هذا الإجراء.</p>
+            <div class="modal-actions">
+                <button class="btn btn-danger" id="confirmDelete">
+                    <i class="fas fa-trash"></i>
+                    <span>نعم، احذف</span>
+                </button>
+                <button class="btn btn-outline" id="cancelDelete">
+                    <i class="fas fa-times"></i>
+                    <span>إلغاء</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-stack" id="toastStack"></div>
+
+    <script src="js.js"></script>
+</body>
+</html>
